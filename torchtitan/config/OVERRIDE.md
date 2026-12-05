@@ -515,6 +515,25 @@ for the full recipe.
   ```
 
   On the CLI: `--override 'torchtitan_recipes.overrides.quack_moe.quack_moe={"recompute": false}'`.
+- `torchtitan_recipes/overrides/quack_mlp.py` -- **a whole-component example
+  with an optional third-party kernel library.** It replaces every exact
+  `DenseFeedForward.Config` with `QuackDenseFeedForward`, which keeps the
+  parameter layout and runs w13 + SwiGLU + w2 (forward and backward) as one
+  `torch.library.custom_op` pair over QuACK fused gated GEMMs, wrapped in a
+  model-declared remat region. It needs `quack-kernels` on an SM90/SM100 GPU,
+  supports FSDP / data parallel only, and raises `ValueError` otherwise. QuACK
+  autotunes each new shape (minutes, cached on disk), so warm the cache before
+  training with CUDA graphs:
+
+  ```bash
+  python -m torchtitan.train --module torchtitan_recipes.models.llama3 --config llama3_8b \
+      --override torchtitan_recipes.overrides.quack_mlp.quack_mlp
+  ```
+
+  Under `FullActivationRematConfig` the region is recomputed, so backward reruns
+  both GEMMs. Pass `recompute=false` (per-entry kwargs) to keep the fused op saved
+  at a memory cost of about `T x 2F` bf16 per layer:
+  `--override 'torchtitan_recipes.overrides.quack_mlp.quack_mlp={"recompute": false}'`.
 The `TritonRoPE` snippets above are illustrative — no `triton_rope.py` is
 shipped — but RoPE is a fully valid override target: each attention module owns a
 `rope` submodule (`RoPE.Config`), so a custom RoPE is an ordinary component override.
@@ -528,7 +547,7 @@ shipped — but RoPE is a fully valid override target: each attention module own
 | `torchtitan/models/base/model.py` | `BaseModel` owns the model-level lifecycle and its nested config participates directly in traversal. |
 | `torchtitan/trainer.py` | Holds the `override` config field and applies recipe-provided overrides before builds. |
 | `torchtitan/rl/controller/controller.py` | Holds the RL `override` field and applies it to the trainer and generator models before spawning actors. |
-| `torchtitan_recipes/overrides/` | In-repo example implementations (`fused_swiglu.py`). |
+| `torchtitan_recipes/overrides/` | In-repo example implementations (`fused_swiglu.py`, `quack_mlp.py`). |
 | `tests/unit_tests/cpu/config/test_override.py` | Unit tests: registration, provenance, FQN / exact targeting, per-node conflicts, per-entry kwargs, `derive`. |
 
 Overriding a component requires no changes to a recipe or model package; that
