@@ -30,8 +30,9 @@ Titan's MoE output is compared against unmodified HF forward.
 Three independent differences between Titan's `LocalTokenDispatcher` and HF:
 
 1. **Accumulation dtype** -- Titan's `combine()` casts the score-weighted
-   expert output back to bf16 before `scatter_add`, so accumulation happens in
-   bf16; HF keeps it in f32. Fix: keep f32 through the scatter_add.
+   expert output back to bf16 before `deterministic_index_add`, so every term
+   is rounded to bf16 (the sum itself runs in f32); HF keeps the terms in f32.
+   Fix: keep f32 through the index_add.
 2. **Accumulation order** -- `scatter_add` sums the top-k contributions in
    expert-sorted order, while HF's `reshape(N, K, D).sum(dim=1)` sums in token
    order; the different f32 summation order gives a different result. Fix:

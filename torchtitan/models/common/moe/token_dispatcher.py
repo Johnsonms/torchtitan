@@ -15,7 +15,7 @@ from torch.distributed._functional_collectives import all_to_all_single
 from torchtitan.distributed.parallelism_context import MeshAxisName
 from torchtitan.distributed.spmd_types import maybe_set_sparse_mesh, spmd_mesh_group
 from torchtitan.models.base.module import Module
-from torchtitan.ops.scatter_add import deterministic_scatter_add
+from torchtitan.ops.index_add import deterministic_index_add
 
 
 @spmd.register_local_autograd_function
@@ -220,10 +220,8 @@ class LocalTokenDispatcher(Module):
         routed_output_ND = (
             routed_output_ND * topk_scores_N.reshape(-1, 1).to(torch.float32)
         ).to(routed_output_ND.dtype)
-        return deterministic_scatter_add(
-            torch.zeros_like(x_TD),
-            token_indices_N.reshape(-1, 1).expand(-1, x_TD.shape[-1]),
-            routed_output_ND,
+        return deterministic_index_add(
+            torch.zeros_like(x_TD), token_indices_N, routed_output_ND
         )
 
 

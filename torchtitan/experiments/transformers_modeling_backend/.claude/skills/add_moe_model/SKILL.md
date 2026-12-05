@@ -429,12 +429,13 @@ fix, and write a patch that applies cleanly to the current code.
 
 The three known differences and how to fix them:
 
-**1. bf16 accumulation before scatter_add** —
+**1. bf16 terms before the combine** —
 `LocalTokenDispatcher.combine()` multiplies expert output by routing
-scores in f32 but casts back to bf16 before `deterministic_scatter_add`,
-so the accumulation happens in bf16. **Fix principle:** remove the cast
-to bf16, keep everything in f32 through the scatter_add, allocate an
-f32 output buffer, cast to the input dtype only at the very end.
+scores in f32 but casts back to bf16 before `deterministic_index_add`,
+so every term is rounded to bf16 (the sum itself runs in f32). **Fix
+principle:** remove the cast to bf16, keep everything in f32 through the
+index_add, allocate an f32 output buffer, cast to the input dtype only at
+the very end.
 
 Example (illustrative, may not match current code):
 ```python
