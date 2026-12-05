@@ -493,6 +493,28 @@ for the full recipe.
   kernels are registered as `torch.library.custom_op`s with fake and autograd
   registrations. It runs as a local SPMD region typed by the norm's own
   `ShardingConfig`.
+- `torchtitan_recipes/overrides/quack_moe.py` -- **a fused MoE expert block.**
+  It replaces exact `RoutedExperts.Config` nodes with `QuackRoutedExperts`, which
+  runs the expert block (dispatch gather, w13 + SwiGLU, w2 + routing-score scale,
+  combine) as two custom ops (fake and autograd registrations) built on QuACK's
+  varlen GEMMs, keeping the `GroupedLinear` parameter layout. Experts with
+  GPT-OSS's `ClampedSwiGLU` (alpha 1.702, limit 7) and `GptOssGroupedLinear`
+  biases get `QuackGptOssRoutedExperts` instead, which fuses the biases, the
+  clamp and the clamp-masked backward; other activations or projection types
+  raise `ValueError`. It needs the
+  `quack` package and SM90+ (checked at build) and serves EP 1 only (an EP group
+  raises in the forward). `recompute=False` keeps the block out of activation
+  remat, as `DistMoeRoutedExperts` does:
+
+  ```python
+  config.override.imports = ["torchtitan_recipes.overrides.quack_moe.quack_moe"]
+  # or, without remat replay of the block:
+  config.override.imports = [
+      ("torchtitan_recipes.overrides.quack_moe.quack_moe", {"recompute": False})
+  ]
+  ```
+
+  On the CLI: `--override 'torchtitan_recipes.overrides.quack_moe.quack_moe={"recompute": false}'`.
 The `TritonRoPE` snippets above are illustrative — no `triton_rope.py` is
 shipped — but RoPE is a fully valid override target: each attention module owns a
 `rope` submodule (`RoPE.Config`), so a custom RoPE is an ordinary component override.
