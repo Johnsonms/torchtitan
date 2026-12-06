@@ -56,8 +56,8 @@ End to end, full models, against the recipe's default path, median of ≥ 2 runs
 | Qwen3 30B-A3B (FSDP 8, EP 1, full remat) | `recompute=True` | ×1.45 (LB 24) | ×1.37 (LB 8) | 170 → 138.5 GiB (LB 24) |
 | | `recompute=False` | ×1.59 (LB 8) | ×1.57 | 99 → 171 GiB (LB 8) |
 | | `recompute=False` + PR draft 1 | **×1.77** | **×1.75** | same |
-| Qwen3.6 35B-A3B (EP 1) | `recompute=True` | ×1.295 (×1.45 with draft 1) | TODO | −16 GiB |
-| Moonlight-16B-A3B | `recompute=True` / `recompute=False` | +19.8 % / +27.8 % | TODO | −2 / +31 GiB |
+| Qwen3.6 35B-A3B (EP 1) | `recompute=True` | ×1.295 (×1.45 with draft 1) | ×1.302 (×1.440 with draft 1, LB 16) | −16 / −21 GiB |
+| Moonlight-16B-A3B | `recompute=True` / `recompute=False` | +19.8 % / +27.8 % (FSDP 3, LB 4) | +28.6 % / +39.7 % (FSDP 8, LB 16; +45.2 % with draft 1) | −2 / +31 GiB (B200); −6 / +125 GiB (B300, LB 16) |
 | GPT-OSS 20B (no remat) | default | ×1.136 (LB 4) | ×1.156 (LB 6) | −52 / −78 GiB |
 
 - **vs Dist-MoE (Qwen3 30B-A3B, steady state, steps 200–300):** with `recompute=False` this is 6–7 % faster than Dist-MoE EP 8; with `recompute=True` it is 3–6 % slower but uses about 40 % of Dist-MoE's memory.

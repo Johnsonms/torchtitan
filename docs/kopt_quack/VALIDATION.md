@@ -58,8 +58,13 @@ C = fast combine (PR draft 1). The B200 4-GPU and 3-GPU rows used GPUs with full
 | Llama 3 8B, B200 FSDP 4 | base / quack_mlp | 2 runs each | 4.162 / 4.159 | pass |
 | Qwen3.6 35B-A3B, B200 (400 steps) | A / v2 | 0–3 | mean gap +0.022, SE 0.016 | within seed noise |
 
-## Pending (TODO)
-- **SM103 cross-check** of Qwen3.6 35B-A3B (EP 1) and Moonlight-16B-A3B, with and without the fast combine.
+## SM103 cross-check (8× B300, LB 16, 100 steps × 2 rounds, seed 0)
+| model | ref | +C | v2 | v2+C | v3 | v3+C |
+|---|---|---|---|---|---|---|
+| Qwen3.6 35B-A3B (FSDP 8, EP 1) | 1.000 | 1.071 | 1.302 | **1.440** | — | — |
+| Moonlight-16B-A3B (FSDP 8, EP 1) | 1.000 | 1.045 | 1.286 | 1.340 | 1.397 | **1.452** |
+
+The ranking and the size of the fast-combine gain match B200. Moonlight's gains are larger here than on ttb3's 3-GPU B200 run (×1.32), because 4× the tokens per rank makes the expert block a larger share of the step. Qwen3.6 vs the recipe's EP 8 layout: A ×1.555, B+C ×2.240 (B200: ×1.62 / ×2.33). 100-step loss deltas between arms are within the run-to-run spread.
 
 ## Re-measure on quack-kernels main `23503ee` (vs `4caa030`, B200, 150 steps × 2 rounds)
 - Qwen3 30B-A3B v3 + C: ×1.765 / ×1.764 vs A (old QuACK: ×1.767 / ×1.765). v2: unchanged.

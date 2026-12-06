@@ -33,8 +33,8 @@ We took popular and recent TorchTitan models and asked which of the kernels thei
 | Qwen3 30B-A3B | QuACK MoE, `recompute=False` | ×1.57–1.59 | ×1.57 | +72 GiB vs above | 1000 steps × 2 seeds: pass |
 | Qwen3 30B-A3B | **QuACK MoE (`recompute=False`) + fast combine** | **×1.77** | **×1.75** | same | 1000 steps × 2 seeds (B300): pass |
 | Qwen3 30B-A3B | fast combine only (no QuACK) | ×1.094 (150 steps); ×1.079 (1000 steps) | — | same | 1000 steps, seed 0, same node: pass (gap −0.0071 < node-to-node noise) |
-| Qwen3.6 35B-A3B (EP 1) | QuACK MoE + fast combine | ×1.45 (×2.33 vs the recipe's EP 8 layout) | TODO | −16 GiB | 4 seeds × 400 steps: pass (QuACK MoE) |
-| Moonlight-16B-A3B | QuACK MoE (`recompute=False`) + fast combine | ×1.32 | TODO | +31 GiB | short runs: within noise |
+| Qwen3.6 35B-A3B (EP 1) | QuACK MoE + fast combine | ×1.45 (×2.33 vs the recipe's EP 8 layout) | ×1.44 (×2.24 vs the recipe layout) | −16 GiB | 4 seeds × 400 steps: pass (QuACK MoE) |
+| Moonlight-16B-A3B | QuACK MoE (`recompute=False`) + fast combine | ×1.32 (3 GPUs, LB 4) | ×1.45 (8 GPUs, LB 16) | +31 GiB | short runs: within noise |
 | GPT-OSS 20B | QuACK MoE (ClampedSwiGLU + biases) + fast combine | ×1.18 | ×1.22 | −52 / −78 GiB | 300 steps on c4: within noise |
 | Llama 3 8B | QuACK dense MLP | +2.5–2.7 % | +2.4–2.6 % | ≈ | 1000 steps × 4 runs: pass |
 
