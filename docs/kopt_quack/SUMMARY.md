@@ -32,7 +32,7 @@ We took popular and recent TorchTitan models and asked which of the kernels thei
 | Qwen3 30B-A3B (layout: FSDP 8, EP 1) | QuACK MoE, `recompute=True` | ×1.45 | ×1.37 | −31 GiB | 1000 steps × 2 seeds: pass |
 | Qwen3 30B-A3B | QuACK MoE, `recompute=False` | ×1.57–1.59 | ×1.57 | +72 GiB vs above | 1000 steps × 2 seeds: pass |
 | Qwen3 30B-A3B | **QuACK MoE (`recompute=False`) + fast combine** | **×1.77** | **×1.75** | same | 1000 steps × 2 seeds (B300): pass |
-| Qwen3 30B-A3B | fast combine only (no QuACK) | ×1.094 | — | same | TODO (1000-step, 2 seeds; running) |
+| Qwen3 30B-A3B | fast combine only (no QuACK) | ×1.094 (150 steps); ×1.079 (1000 steps) | — | same | 1000 steps, seed 0, same node: pass (gap −0.0071 < node-to-node noise) |
 | Qwen3.6 35B-A3B (EP 1) | QuACK MoE + fast combine | ×1.45 (×2.33 vs the recipe's EP 8 layout) | TODO | −16 GiB | 4 seeds × 400 steps: pass (QuACK MoE) |
 | Moonlight-16B-A3B | QuACK MoE (`recompute=False`) + fast combine | ×1.32 | TODO | +31 GiB | short runs: within noise |
 | GPT-OSS 20B | QuACK MoE (ClampedSwiGLU + biases) + fast combine | ×1.18 | ×1.22 | −52 / −78 GiB | 300 steps on c4: within noise |

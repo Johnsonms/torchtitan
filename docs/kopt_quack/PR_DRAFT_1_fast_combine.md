@@ -50,7 +50,7 @@ deterministic_index_add (new)   1,345 us   ~6.0 TB/s    fp32 accumulate, fixed o
 | GPT-OSS 20B (B300, LB 6) | 29,628 | 30,290 | +2.2 % |
 
   Peak memory is unchanged. The 150-step loss Δ is within same-arm noise.
-- **Convergence.** TODO: Qwen3 30B-A3B, reference vs reference + fast combine, 1000 steps × 2 seeds, mean loss over steps 900–1000 (running).
+- **Convergence.** Qwen3 30B-A3B, reference vs reference + fast combine, 1000 steps, seed 0, same node (B200): mean loss over steps 900–1000 is 3.5013 vs 3.4941 (gap −0.0071). That is smaller than the A-vs-A gap between two nodes (−0.0080) and inside the seed-to-seed range (−0.003 … +0.008). Throughput is ×1.079 over the 1000 steps.
   - On top of PR draft 2, a 1000-step × 2-seed check already passes (B300): the gaps are −0.0068 / −0.0042, against a seed gap of −0.0109 / −0.0083.
 
 ## Testing

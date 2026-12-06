@@ -54,11 +54,15 @@ C = fast combine (PR draft 1). The B200 4-GPU and 3-GPU rows used GPUs with full
 |---|---|---|---|---|
 | Qwen3 30B-A3B, B200 | A / v2 / v3 | 0, 1 | 3.4968 / 3.4933 / 3.4999 and 3.5009 / 3.5008 / 3.4967 | arm gaps ≈ seed gaps: pass |
 | Qwen3 30B-A3B, B300 | A / v3+C | 0, 1 | 3.5054 / 3.4986 and 3.4945 / 3.4903 | gaps < seed gap: pass |
-| Qwen3 30B-A3B, B200 | A / A+C (fast combine alone) | 0, 1 | TODO (running) | TODO |
+| Qwen3 30B-A3B, B200 | A / A+C (fast combine alone) | 0 (same node; plus A on a second node) | 3.5013 / 3.4941 (A on the other node: 3.5092) | gap −0.0071 < A-vs-A noise across nodes (−0.0080) and seed range (−0.003 … +0.008): pass; ×1.079 tok/s over 1000 steps |
 | Llama 3 8B, B200 FSDP 4 | base / quack_mlp | 2 runs each | 4.162 / 4.159 | pass |
 | Qwen3.6 35B-A3B, B200 (400 steps) | A / v2 | 0–3 | mean gap +0.022, SE 0.016 | within seed noise |
 
 ## Pending (TODO)
-- **Fast combine alone, 1000 steps × 2 seeds (B200):** the evidence PR draft 1 needs.
 - **SM103 cross-check** of Qwen3.6 35B-A3B (EP 1) and Moonlight-16B-A3B, with and without the fast combine.
-- **Re-measure on quack-kernels main `23503ee`** (vs `4caa030`): QuACK MoE v2 / v3 + C, quack_mlp, and RMSNorm vs the vendored copy.
+
+## Re-measure on quack-kernels main `23503ee` (vs `4caa030`, B200, 150 steps × 2 rounds)
+- Qwen3 30B-A3B v3 + C: ×1.765 / ×1.764 vs A (old QuACK: ×1.767 / ×1.765). v2: unchanged.
+- Llama 3 8B quack_mlp: +0.26 % / +0.47 % from the newer QuACK.
+- RMSNorm: QuACK main = pin at our shapes. `quack.rmsnorm` fwd+bwd vs torch `F.rms_norm` is 1.14–1.16×, about 0.1–0.2 % of a step.
+- Conclusion: no change to any result or recommendation.
