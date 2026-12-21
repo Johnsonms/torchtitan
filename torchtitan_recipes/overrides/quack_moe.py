@@ -187,11 +187,17 @@ def quack_moe_bwd(
         dpreact, w13, cu_seqlens_m=cu_seqlens, concat_layout=("B",), tuned=False
     )
     grad_x = _combine(x, token_idx, grad_rows)
-    grad_w13 = gemm(
-        dpreact.mT,
-        x[token_idx],
+    # Gather the routed tokens along K inside the GEMM instead of materializing x[token_idx].
+    # Writing through the transpose keeps concat_layout on the 2F axis, so the [gate; up]
+    # layout of the (E, 2F, D) gradient is unchanged; experts with no tokens get zeros.
+    grad_w13 = torch.empty(w13.shape, dtype=x.dtype, device=x.device)
+    gemm(
+        x.mT,
+        dpreact,
+        A_idx=idx32,
         cu_seqlens_k=cu_seqlens,
         concat_layout=("out",),
+        out=grad_w13.mT,
         tuned=False,
     )
     grad_scores = torch.zeros(perm.shape[0], dtype=torch.float32, device=x.device)
