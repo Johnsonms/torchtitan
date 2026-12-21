@@ -15,7 +15,8 @@ GEMMs (https://github.com/Dao-AILab/quack):
 
 - forward: ``gemm_gated`` gathers the routed tokens (``A_idx``) and applies SwiGLU
   in the w13 epilogue; ``scaled_mm`` scales each w2 output row by its routing
-  score; the combine is the same deterministic index_add as the stock path.
+  score; the combine is a fixed-order fp32 index_add over the score-weighted
+  bf16 rows (stock instead weights and sums in fp32 by router order).
 - backward: one ``gemm_dgated`` gathers the output gradient, applies the score,
   runs the SwiGLU backward and reduces the score gradient; the weight gradients
   are varlen-K GEMMs.
@@ -52,6 +53,8 @@ replaying the block, at the cost of keeping it (``T * top_k * 2F`` bf16 values
 per MoE layer).
 """
 
+import functools
+import inspect
 from dataclasses import dataclass
 
 import torch
@@ -448,6 +451,13 @@ def _(x, scores_TK, w13, b13, w2, b2, token_idx, perm, cu_seqlens):
     )
 
 
+@functools.cache
+def _epi_c_kwarg(epi_mod_cls: type) -> str:
+    # QuACK renamed the epilogue C operand from positional ``C`` to keyword-only ``c``.
+    params = inspect.signature(epi_mod_cls.__call__).parameters
+    return "c" if "c" in params else "C"
+
+
 @torch.library.custom_op("torchtitan_recipes::quack_moe_gptoss_bwd", mutates_args=())
 def quack_moe_gptoss_bwd(
     grad_out: Tensor,
@@ -489,7 +499,7 @@ def quack_moe_gptoss_bwd(
     fc1 = dswiglu_oai_moe_mod(
         grad_out,
         w2,
-        preact,
+        **{_epi_c_kwarg(type(dswiglu_oai_moe_mod)): preact},
         out={
             "D": torch.empty_like(preact),
             "postact": x.new_empty((preact.shape[0], preact.shape[1] // 2)),
